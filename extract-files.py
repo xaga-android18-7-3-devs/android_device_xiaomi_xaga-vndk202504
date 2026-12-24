@@ -30,8 +30,10 @@ namespace_imports = [
 # original/new bytes are the ones verified against the OS3.0.302.0.WMFMIXM
 # vendor image in xaga-vendor-port-aristotle.
 _hwc_patches = [
-    # DrmHrt::isEnabled, enableHWVSync, kickIdle -> MOV W0, #0; RET
-    (1479072, bytes.fromhex('ff4302d1fd7b05a9'), bytes.fromhex('00008052c0035fd6')),
+    # enableHWVSync, kickIdle -> MOV W0, #0; RET
+    # Keep DrmHrt::isEnabled() intact: it is required on the 6.12 display
+    # kernel so HWC uses the DRM layering rule instead of treating every
+    # layer as a physical hardware layer.
     (1558976, bytes.fromhex('ff8302d1fd7b06a9'), bytes.fromhex('00008052c0035fd6')),
     (1564976, bytes.fromhex('ff0302d1fd7b05a9'), bytes.fromhex('00008052c0035fd6')),
     # DrmDevice::getSupportedColorMode -> ColorMode::DISPLAY_P3 (9)
