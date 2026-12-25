@@ -26,20 +26,6 @@ namespace_imports = [
     'vendor/xiaomi/xaga',
 ]
 
-# Aristotele (13T) display stack binary fixups.  The offsets and expected
-# original/new bytes are the ones verified against the OS3.0.302.0.WMFMIXM
-# vendor image in xaga-vendor-port-aristotle.
-_hwc_patches = [
-    # enableHWVSync, kickIdle -> MOV W0, #0; RET
-    # Keep DrmHrt::isEnabled() intact: it is required on the 6.12 display
-    # kernel so HWC uses the DRM layering rule instead of treating every
-    # layer as a physical hardware layer.
-    (1558976, bytes.fromhex('ff8302d1fd7b06a9'), bytes.fromhex('00008052c0035fd6')),
-    (1564976, bytes.fromhex('ff0302d1fd7b05a9'), bytes.fromhex('00008052c0035fd6')),
-    # DrmDevice::getSupportedColorMode -> ColorMode::DISPLAY_P3 (9)
-    (1560772, bytes.fromhex('003445b9'), bytes.fromhex('20018052')),
-]
-
 _pq_aidl_impl_patches = [
     # PQService::threadLoop PQ_VIRTUAL_GET_IRQ busy-wait -> usleep(10ms)
     (
@@ -75,10 +61,6 @@ def _patch_offsets_impl(
             f.write(replacement)
 
 
-def _patch_hwc_impl(ctx, file, file_path, *args, **kwargs):
-    _patch_offsets_impl(_hwc_patches, ctx, file, file_path, *args, **kwargs)
-
-
 def _patch_pq_aidl_impl(ctx, file, file_path, *args, **kwargs):
     _patch_offsets_impl(
         _pq_aidl_impl_patches, ctx, file, file_path, *args, **kwargs
@@ -102,7 +84,6 @@ blob_fixups: blob_fixups_user_type = {
     'vendor/lib64/hw/hwcomposer.mtk_common.so': blob_fixup()
         .replace_needed('android.hardware.graphics.common-V6-ndk.so', 'android.hardware.graphics.common-V7-ndk.so')
         .replace_needed('libtinyxml2.so', 'libtinyxml2-v36.so')
-        .call(_patch_hwc_impl, need_tmp_dir=False)
         .replace_needed('vendor.xiaomi.hardware.displayfeature@1.0.so', 'vendor.xiaomi.hardware.displayfeature@1.0_xaga.so'),
     'vendor/lib64/libdfintf.so': blob_fixup()
         .replace_needed('vendor.xiaomi.hardware.displayfeature@1.0.so', 'vendor.xiaomi.hardware.displayfeature@1.0_xaga.so'),
