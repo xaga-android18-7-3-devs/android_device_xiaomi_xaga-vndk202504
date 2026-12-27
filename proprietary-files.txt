@@ -157,3 +157,34 @@ vendor/lib64/vendor.mediatek.hardware.pq_aidl-V4-ndk.so
 vendor/lib64/vendor.mediatek.hardware.pq_aidl-V7-ndk.so
 vendor/lib64/vendor.xiaomi.hardware.displayfeature@1.0.so:vendor/lib64/vendor.xiaomi.hardware.displayfeature@1.0_xaga.so;FIX_SONAME;MODULE=vendor.xiaomi.hardware.displayfeature@1.0_xaga
 vendor/lib64/vendor.xiaomi.hardware.displayfeature_aidl-V2-ndk.so
+
+# Media / Codec2 (Aristotle OS3.0.302.0.WMFMIXM Android 16 / VNDK 202504)
+# AIDL Codec2 service and MTK/Dolby hardware codec libraries. Generic AOSP
+# codec2/stagefright libraries are supplied as Android 18 vendor variants and
+# are deliberately not extracted here.
+vendor/bin/hw/android.hardware.media.c2-mediatek-64b
+vendor/etc/init/android.hardware.media.c2-mediatek-64b.rc
+vendor/etc/seccomp_policy/android.hardware.media.c2@1.2-extended-seccomp-policy
+vendor/etc/seccomp_policy/android.hardware.media.c2@1.2-mediatek-seccomp-policy
+vendor/etc/vintf/manifest/manifest_media_c2_default.xml
+vendor/etc/media_codecs_c2.xml
+vendor/etc/media_codecs_performance.xml
+vendor/etc/mtk_platform_codecs_config.xml
+vendor/lib64/libcodec2_fsr.so
+vendor/lib64/libcodec2_mtk_c2store.so
+vendor/lib64/libcodec2_mtk_vdec.so
+vendor/lib64/libcodec2_mtk_venc.so
+vendor/lib64/libcodec2_vpp_AIMEMC_plugin.so
+vendor/lib64/libcodec2_vpp_AISR_plugin.so
+vendor/lib64/libcodec2_vpp_chdr_plugin.so
+vendor/lib64/libcodec2_vpp_dolby_plugin.so
+vendor/lib64/libcodec2_vpp_fa_plugin.so
+vendor/lib64/libcodec2_vpp_ft_plugin.so
+vendor/lib64/libcodec2_vpp_mi_plugin.so
+vendor/lib64/libcodec2_vpp_qt_plugin.so
+vendor/lib64/libcodec2_vpp_roi_plugin.so
+vendor/lib64/libcodec2_vpp_rs_plugin.so
+vendor/lib64/libdolbyeglplugin.so
+vendor/lib64/libdolbyottcameracontrol.so
+vendor/lib64/libdolbyplugin.so
+vendor/lib64/libformatter.so

@@ -161,6 +161,21 @@ blob_fixups: blob_fixups_user_type = {
         .replace_needed('android.hardware.sensors-V2-ndk.so', 'android.hardware.sensors-V3-ndk.so'),
     'odm/lib64/libvideomode.so': blob_fixup()
         .replace_needed('android.hardware.sensors-V2-ndk.so', 'android.hardware.sensors-V3-ndk.so'),
+    # The AIDL Codec2 HAL only needs the media/vdec/venc V4L2 nodes. It must
+    # not keep the camera group, otherwise its V4L2 scanner can open the ISP
+    # nodes (including dpe-vid /dev/video78) and trip the 7.3 kernel WARN_ON.
+    'vendor/etc/init/android.hardware.media.c2-mediatek-64b.rc': blob_fixup()
+        .regex_replace('group camera ', 'group '),
+    # xaga's bootloader-loaded VCP firmware still writes decoder metadata at
+    # fixed offsets near 0x1fe0 in the general/meta buffer. The Aristotle 4 KiB
+    # metaBufferSize is too small for the new C2 parser, causing out-of-bounds
+    # reads in finishWork()/getQpSumFromMetaBuffer() during playback.
+    'vendor/etc/mtk_platform_codecs_config.xml': blob_fixup()
+        .regex_replace('metaBufferSize="4096"', 'metaBufferSize="16384"'),
+    # Match the Android 17 graphics common NDK ABI used by libgralloctypes;
+    # the Aristotle codec blobs were built against V6.
+    ('vendor/lib64/libcodec2_fsr.so', 'vendor/lib64/libcodec2_vpp_AIMEMC_plugin.so', 'vendor/lib64/libcodec2_vpp_AISR_plugin.so'): blob_fixup()
+        .replace_needed('android.hardware.graphics.common-V6-ndk.so', 'android.hardware.graphics.common-V7-ndk.so'),
 }  # fmt: skip
 
 module = ExtractUtilsModule(
