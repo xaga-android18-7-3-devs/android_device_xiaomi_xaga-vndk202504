@@ -81,6 +81,9 @@ lib_fixups: lib_fixups_user_type = {
 }
 
 blob_fixups: blob_fixups_user_type = {
+    'vendor/bin/mnld': blob_fixup()
+        .replace_needed('libmnl.so', 'libmnl_mtk.so')
+        .replace_needed('android.hardware.sensors-V2-ndk.so', 'android.hardware.sensors-V3-ndk.so'),
     # xaga (unlike Aristotle 13T) has an Elliptic ultrasound proximity sensor.
     # Keep its subhal loaded alongside the new Aristotle sensor stack.
     'vendor/etc/sensors/hals.conf': blob_fixup()
