@@ -188,3 +188,11 @@ vendor/lib64/libdolbyeglplugin.so
 vendor/lib64/libdolbyottcameracontrol.so
 vendor/lib64/libdolbyplugin.so
 vendor/lib64/libformatter.so
+
+# Sensors (Aristotle OS3.0.302.0.WMFMIXM sensor stack + hfmanager)
+vendor/etc/sensors/hals.conf
+vendor/lib64/hw/android.hardware.sensors@2.X-subhal-mediatek.so
+vendor/lib64/sensors.touch.detect.so
+vendor/lib64/hw/sensors.mediatek.V2.0.so;SYMLINK=vendor/lib64/hw/sensors.mt6895.so
+vendor/lib64/libhfmanager.so
+vendor/lib64/libhfmanagerwrapper.so
