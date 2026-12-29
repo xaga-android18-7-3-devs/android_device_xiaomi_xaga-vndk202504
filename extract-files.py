@@ -70,6 +70,11 @@ _camera_thirdparty_patches = [
     # SatSensorControl::init: cap mCameraNum to 2 so xaga's 2MP macro is not
     # included in SAT (fixes color tint and 1080p30 SyncHelper stalls).
     (1359100, bytes.fromhex('08fd42d3'), bytes.fromhex('48008052')),
+    # MiSensorControlDecision::doDecision: for ultra-wide at logical zoom <=1,
+    # skip the full-frame zoom reset so the physical sensor crop follows the
+    # FOV-matched zoom from ZoomTranslator (otherwise UW stays at its ~0.7x
+    # full-frame FOV and never zooms in below 1x).
+    (0x7f38c, bytes.fromhex('60070035'), bytes.fromhex('1f2003d5')),
 ]
 
 _camera_featurepolicy_patches = [
