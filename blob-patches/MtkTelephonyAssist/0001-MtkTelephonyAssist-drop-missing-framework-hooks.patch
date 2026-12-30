@@ -1,0 +1,52 @@
+diff --git a/smali/com/mediatek/telephony/DataStateController.smali b/smali/com/mediatek/telephony/DataStateController.smali
+index 6432751..b9070c4 100644
+--- a/smali/com/mediatek/telephony/DataStateController.smali
++++ b/smali/com/mediatek/telephony/DataStateController.smali
+@@ -283,9 +283,7 @@
+     if-le v1, v2, :cond_2
+ 
+     .line 243
+-    invoke-static {}, Landroid/telephony/TelephonyBaseUtilsStub;->isMiuiRom()Z
+-
+-    move-result v1
++    const/4 v1, 0x0
+ 
+     if-eqz v1, :cond_1
+ 
+@@ -479,9 +477,7 @@
+     if-eqz v1, :cond_1
+ 
+     .line 281
+-    invoke-static {}, Landroid/telephony/TelephonyBaseUtilsStub;->isMiuiRom()Z
+-
+-    move-result v1
++    const/4 v1, 0x0
+ 
+     const/4 v2, 0x0
+ 
+@@ -698,7 +694,9 @@
+ 
+     iget-object v2, p0, Lcom/mediatek/telephony/DataStateController;->mBroadcastReceiver:Landroid/content/BroadcastReceiver;
+ 
+-    invoke-virtual {v1, v2, v0}, Landroid/content/Context;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
++    const/4 v3, 0x2
++
++    invoke-virtual {v1, v2, v0, v3}, Landroid/content/Context;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;I)Landroid/content/Intent;
+ 
+     .line 164
+     iget-object v0, p0, Lcom/mediatek/telephony/BaseController;->mContext:Landroid/content/Context;
+diff --git a/smali/com/mediatek/telephony/MtkTelephonyAssistService.smali b/smali/com/mediatek/telephony/MtkTelephonyAssistService.smali
+index c4009a3..5bb1fc0 100644
+--- a/smali/com/mediatek/telephony/MtkTelephonyAssistService.smali
++++ b/smali/com/mediatek/telephony/MtkTelephonyAssistService.smali
+@@ -672,7 +672,9 @@
+     .line 229
+     iget-object v1, p0, Lcom/mediatek/telephony/MtkTelephonyAssistService;->mReceiver:Landroid/content/BroadcastReceiver;
+ 
+-    invoke-virtual {p0, v1, v0}, Landroid/app/Service;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
++    const/4 v2, 0x2
++
++    invoke-virtual {p0, v1, v0, v2}, Landroid/content/Context;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;I)Landroid/content/Intent;
+ 
+     .line 231
+     iget-object v0, p0, Lcom/mediatek/telephony/MtkTelephonyAssistService;->mHandler:Landroid/os/Handler;

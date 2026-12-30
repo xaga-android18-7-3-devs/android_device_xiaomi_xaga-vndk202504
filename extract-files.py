@@ -97,6 +97,13 @@ _camera_his_algos_patches = [
     (0x1ce44c, bytes.fromhex('69220f39'), bytes.fromhex('7f220f39')),
 ]
 
+_ccci_mdinit_patches = [
+    # Android 17 user-scoped /data/vendor_de is not writable by vendor_init and
+    # the legacy /data/vendor_de/md path is no longer usable. Point ccci_mdinit
+    # at /data/vendor/md, which is labelled data_vendor_de_md_file for CCCI.
+    (0x38344, b'/data/vendor_de/md\x00', b'/data/vendor/md\x00\x00\x00\x00'),
+]
+
 
 def _patch_offsets_impl(
     patches,
@@ -165,6 +172,29 @@ lib_fixups: lib_fixups_user_type = {
 }
 
 blob_fixups: blob_fixups_user_type = {
+    'system_ext/priv-app/ImsService/ImsService.apk': blob_fixup()
+        .apktool_patch('blob-patches/ImsService'),
+    'system_ext/priv-app/MtkTelephonyAssist/MtkTelephonyAssist.apk': blob_fixup()
+        .apktool_patch('blob-patches/MtkTelephonyAssist'),
+    'system_ext/etc/init/init.vtservice.rc': blob_fixup()
+        .regex_replace('start', 'enable'),
+    'system_ext/lib64/libimsma.so': blob_fixup()
+        .replace_needed('libsink.so', 'libsink-mtk.so'),
+    'system_ext/lib64/libsink-mtk.so': blob_fixup()
+        .add_needed('libaudioclient_shim.so'),
+    # Android 17 split AudioSystem's parameter API out of libaudioclient into
+    # libaudiobase; the Aristotle Engineer Mode audio JNI still expects it.
+    (
+        'system_ext/lib64/libem_audio_jni.so',
+        'system_ext/lib64/libaudiotoolkit.so',
+        'system_ext/lib/libem_audio_jni.so',
+        'system_ext/lib/libaudiotoolkit.so',
+    ): blob_fixup()
+        .add_needed('libaudiobase.so'),
+    'vendor/bin/ccci_mdinit': blob_fixup()
+        .call(_patch_camera_blob(_ccci_mdinit_patches), need_tmp_dir=False),
+    'vendor/etc/init/init.cccimdinit.rc': blob_fixup()
+        .regex_replace('/data/vendor_de/md', '/data/vendor/md'),
     'vendor/lib64/mt6895/libcam.halsensor.so': blob_fixup()
         .call(_patch_camera_blob(_camera_halsensor_patches), need_tmp_dir=False),
     'vendor/lib64/libwa_sat.so': blob_fixup()
