@@ -104,6 +104,109 @@ _ccci_mdinit_patches = [
     (0x38344, b'/data/vendor_de/md\x00', b'/data/vendor/md\x00\x00\x00\x00'),
 ]
 
+_sound_trigger_vow_patches = [
+    # xaga's mtk_vow.ko uses a smaller ioctl payload than the Aristotle
+    # sound_trigger HAL expects. Skip both /dev/vow ioctls in stdev_get_properties()
+    # instead of smashing the stack canary and crashing the audio HAL on boot.
+    (69180, bytes.fromhex('0d1a0094'), bytes.fromhex('00008052')),
+    (69380, bytes.fromhex('db190094'), bytes.fromhex('00008052')),
+]
+
+_audio_aidl_abi_files = (
+    'vendor/bin/hw/android.hardware.audio.service-aidl.mediatek',
+    'vendor/lib64/hw/android.hardware.audio.effect.aidl-impl-mediatek.so',
+    'vendor/lib64/hw/android.hardware.soundtrigger3-impl.so',
+    'vendor/lib64/hw/audio.primary.mediatek.so',
+    'vendor/lib64/hw/vendor.mediatek.hardware.bluetooth.audio@2.1-impl.so',
+    'vendor/lib64/libaudioprimarydevicehalifclient.so',
+    'vendor/lib64/libmisoundfx_mtk_aidl_ext.so',
+    'vendor/lib64/soundfx/libaecsw_mtk.so',
+    'vendor/lib64/soundfx/libagc1sw_mtk.so',
+    'vendor/lib64/soundfx/libagc2sw_mtk.so',
+    'vendor/lib64/soundfx/libnssw_mtk.so',
+    'vendor/lib64/soundfx/libpreprocessingaidl_mtk.so',
+    # Bluetooth audio stack also links the AIDL Bluetooth audio interface and
+    # must agree with the latest frozen version used by the audio HAL.
+    'vendor/lib64/android.hardware.bluetooth.audio-impl-mediatek.so',
+    'vendor/lib64/hw/vendor.mediatek.hardware.bluetooth.audio@2.2-impl.so',
+    'vendor/lib64/libbluetooth_audio_session_aidl_mtk.so',
+    'vendor/lib64/libaudiocloudctrl.so',
+)
+
+
+def _audio_aidl_fixup():
+    # AOSP's source-built conversion and Bluetooth audio session helpers are
+    # linked against the latest AIDL interfaces, whose parcelable layouts are
+    # not ABI compatible with the Aristotle blobs. Use the Aristotle-built
+    # helpers under unique module/soname suffixes instead.
+    return (
+        blob_fixup()
+        .replace_needed('libaudio_aidl_conversion_common_ndk.so', 'libaudio_aidl_conversion_common_ndk_v4.so')
+        .replace_needed('libbluetooth_audio_session.so', 'libbluetooth_audio_session_v5.so')
+        .replace_needed('libbluetooth_audio_session_aidl.so', 'libbluetooth_audio_session_aidl_v5.so')
+        # Android 18 libtinyxml2 changed its class layout; use the VNDK 36
+        # compatibility prebuilt that matches the Aristotle audio blobs.
+        .replace_needed('libtinyxml2.so', 'libtinyxml2-v36.so')
+        # audio.primary.mediatek was built against older Bluetooth/effect AIDL
+        # revisions (common-V3). The Aristotle BT session and the rest of the
+        # audio stack use Bluetooth audio-V5/common-V4. The only effect symbols
+        # audio.primary imports are UUID constants, and Lc3Configuration is
+        # unchanged between BT V4 and V5, so align it with the common-V4 graph.
+        .replace_needed('android.hardware.audio.effect-V2-ndk.so', 'android.hardware.audio.effect-V3-ndk.so')
+        .replace_needed('android.hardware.bluetooth.audio-V4-ndk.so', 'android.hardware.bluetooth.audio-V5-ndk.so')
+    )
+
+
+def _fix_audio_effects_config(ctx, file, file_path, *args, **kwargs):
+    # Aristotle's AIDL effect config references Dolby and other optional effect
+    # libraries. xaga does not ship the Dolby stack for now, so drop those
+    # entries; the effect HAL skips missing libraries, but keeping the config
+    # clean avoids noisy failures during effect factory initialization.
+    drop_libraries = {
+        'mispatializer',
+        'dap',
+        'dvl',
+        'spatializer',
+        'gamedap',
+    }
+    drop_effects = {
+        'mispatializer',
+        'dap',
+        'dlb_music_listener',
+        'dlb_ring_listener',
+        'dlb_alarm_listener',
+        'dlb_system_listener',
+        'spatializer',
+        'gamedap',
+    }
+    with open(file_path) as f:
+        lines = f.readlines()
+
+    out = []
+    skip_tag = None
+    for line in lines:
+        stripped = line.strip()
+        if skip_tag:
+            if f'</{skip_tag}>' in stripped:
+                skip_tag = None
+            continue
+        if stripped == '<postprocess>' or stripped.startswith('<postprocess>'):
+            skip_tag = 'postprocess'
+            continue
+        if any(f'<library name="{name}"' in line for name in drop_libraries):
+            continue
+        if any(
+            f'<effect name="{name}"' in line or f'<effectProxy name="{name}"' in line
+            for name in drop_effects
+        ):
+            if '<effectProxy' in line:
+                skip_tag = 'effectProxy'
+            continue
+        out.append(line)
+
+    with open(file_path, 'w') as f:
+        f.writelines(out)
+
 
 def _patch_offsets_impl(
     patches,
@@ -205,6 +308,35 @@ blob_fixups: blob_fixups_user_type = {
         .call(_patch_camera_blob(_camera_thirdparty_patches), need_tmp_dir=False),
     'vendor/lib64/mt6895/libmtkcam_hal_core_featurepolicy.so': blob_fixup()
         .call(_patch_camera_blob(_camera_featurepolicy_patches), need_tmp_dir=False),
+    'vendor/lib64/hw/sound_trigger.primary.default.so': blob_fixup()
+        .call(_patch_camera_blob(_sound_trigger_vow_patches), need_tmp_dir=False),
+    'vendor/etc/audio_param/AudioParamOptions_vext.xml': blob_fixup()
+        .regex_replace('smartpa_awinic_aw882xx', 'smartpa_nxp_tfa9874'),
+    # xaga's bootloader-loaded audio DSP firmware predates the Aristotle
+    # TASK_SCENE_UL_PROCESS task (28) and has no DSP_Capture_Process PCM.
+    # Keep capture offload disabled so the HAL uses the legacy DSP raw-capture
+    # task (17) with AP-side Aurisys processing instead.
+    'vendor/etc/audio_param/UplinkConfiguration_AudioParam.xml': blob_fixup()
+        .regex_replace('<Param name="offload" value="1"/>', '<Param name="offload" value="0"/>'),
+    # xaga needs more uplink gain than Aristotle's default when recording
+    # through the AP-side Aurisys path. Raise only the
+    # Default,Sound recording,Handset ul_gain (param_id 5) from 16 to 48;
+    # the other recording categories keep their stock values.
+    'vendor/etc/audio_param/RecordVol_AudioParam.xml': blob_fixup()
+        .regex_replace(
+            r'(<ParamUnit param_id="5">\s*<Param name="ul_gain" value=")16("/>)',
+            r'\g<1>48\g<2>',
+        ),
+    'vendor/etc/audio_effects_config.xml': blob_fixup()
+        .call(_fix_audio_effects_config),
+    _audio_aidl_abi_files: _audio_aidl_fixup(),
+    # The Aristotle audio core implementation still calls the removed
+    # libaudioutils mutex_get_enable_flag(); Lineage's compatibility shim
+    # provides it for Android 18.
+    'vendor/lib64/android.hardware.audio.core-impl-mediatek.so': _audio_aidl_fixup()
+        .add_needed('libaudioutils_shim.so'),
+    'vendor/lib64/libbluetooth_audio_session_v5.so': blob_fixup()
+        .replace_needed('libbluetooth_audio_session_aidl.so', 'libbluetooth_audio_session_aidl_v5.so'),
     'vendor/lib64/libHISCppAlgos.so': blob_fixup()
         .call(_patch_camera_blob(_camera_his_algos_patches), need_tmp_dir=False),
     'vendor/bin/mnld': blob_fixup()
