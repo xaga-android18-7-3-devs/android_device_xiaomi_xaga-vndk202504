@@ -104,6 +104,15 @@ _ccci_mdinit_patches = [
     (0x38344, b'/data/vendor_de/md\x00', b'/data/vendor/md\x00\x00\x00\x00'),
 ]
 
+_codec2_venc_patches = [
+    # The Aristotle C2 library sizes the VENC output buffer from bitrate/fps
+    # (~500 KB at 8 Mbps/60 fps), while xaga's 5.10 VENC firmware VBR can emit
+    # scene-change frames larger than that. Increase the bitrate-based buffer
+    # calculation from 30/8 to 254/8; the existing min(width*height, 16 MB)
+    # clamp then gives 2.65 MB for 1080x2460.
+    (0xE81F0, bytes.fromhex('2a691b53'), bytes.fromhex('2a5d1853')),
+]
+
 _sound_trigger_vow_patches = [
     # xaga's mtk_vow.ko uses a smaller ioctl payload than the Aristotle
     # sound_trigger HAL expects. Skip both /dev/vow ioctls in stdev_get_properties()
@@ -437,6 +446,8 @@ blob_fixups: blob_fixups_user_type = {
     # reads in finishWork()/getQpSumFromMetaBuffer() during playback.
     'vendor/etc/mtk_platform_codecs_config.xml': blob_fixup()
         .regex_replace('metaBufferSize="4096"', 'metaBufferSize="16384"'),
+    'vendor/lib64/libcodec2_mtk_venc.so': blob_fixup()
+        .call(_patch_camera_blob(_codec2_venc_patches), need_tmp_dir=False),
     # Match the Android 17 graphics common NDK ABI used by libgralloctypes;
     # the Aristotle codec blobs were built against V6.
     ('vendor/lib64/libcodec2_fsr.so', 'vendor/lib64/libcodec2_vpp_AIMEMC_plugin.so', 'vendor/lib64/libcodec2_vpp_AISR_plugin.so'): blob_fixup()
